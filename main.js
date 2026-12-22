@@ -163,3 +163,5 @@ Promise.race([Promise.all(['168px "Caveat Brush"','600 46px Figtree','72px "Youn
 window.mesty={get s(){return {f,quality,w:cv.width,h:cv.height,playing,lane}},frame,set(v){f=v;land=8}};
 requestAnimationFrame(tick);
 }
+/* WhatsApp button: only shows once a number is filled in */
+{ const w=document.querySelector('#wa'), n=(w?.dataset.number||'').replace(/\D/g,''); if(n){ w.href='https://wa.me/'+n+'?text='+encodeURIComponent('Hi, I would like to know more about Mesty olive oil.'); w.hidden=false; } }
