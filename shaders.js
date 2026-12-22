@@ -75,105 +75,18 @@ void main(){
 }`;
 
 /* ---------- the sea, the bottle and the pour ---------- */
-export const OCEAN_FS = HEAD + `
-uniform vec3 ro; uniform mat3 B; uniform float foc,fog,oilR,pour,tilt,head; uniform vec2 shift; uniform vec3 M; uniform int Q;
-const vec3 SUN=normalize(vec3(-.11,.17,-1.));
-const float A=.24;
-vec3 sky(vec3 d){ float y=max(d.y,0.); float s=max(dot(d,SUN),0.);
-  vec3 c=mix(vec3(.98,.60,.30),vec3(.34,.38,.46),smoothstep(0.,.28,y)); c=mix(c,vec3(.075,.13,.22),smoothstep(.18,.85,y));
-  float cl=fbm(d.xz/(d.y+.16)*.9+vec2(T*.012,2.)); c=mix(c,mix(vec3(.55,.44,.42),vec3(1.,.74,.48),s*s),smoothstep(.48,.85,cl)*smoothstep(.02,.22,y)*.6);
-  c=pow(c,vec3(2.1))*.78; return c+vec3(1.,.42,.12)*pow(s,9.)*.38+vec3(1.,.74,.42)*pow(s,1900.)*7.; }
-float waves(vec2 p,int it){ float s=0.,w=1.,sw=0.,f=1.05,sp=1.1,a=.4; p+=3.;
-  for(int i=0;i<it;i++){ vec2 d=vec2(sin(a),cos(a)); float x=dot(d,p)*f+T*sp; float e=exp(sin(x)-1.);
-    p-=d*e*cos(x)*w*.30; s+=e*w; sw+=w; w*=.80; f*=1.19; sp*=1.07; a+=2.399; } return s/sw; }
-float oilM(vec2 p){ float r=length(p), a=atan(p.y,p.x);
-  float n=.13*sin(a*3.+1.+T*.12)+.08*sin(a*5.-2.-T*.1)+.22*(noise(p*2.1+T*.05)-.5); return oilR-r*(1.+n); }
-float surf(vec2 p,int it,float o){ float w=(waves(p*.95,it)-.42)*A; float r=length(p);
-  w*=mix(1.,.42,o); return w+pour*sin(r*21.-T*8.)*exp(-r*2.4)*.022; }
-/* bottle */
-mat2 rot(float a){ float c=cos(a),s=sin(a); return mat2(c,-s,s,c); }
-float smin(float a,float b,float k){ float h=max(k-abs(a-b),0.)/k; return min(a,b)-h*h*k*.25; }
-float rb(vec2 p,vec2 b,float r){ vec2 q=abs(p)-b+r; return length(max(q,0.))+min(max(q.x,q.y),0.)-r; }
-float bottle(vec3 p){ p-=M; p.xy=rot(tilt)*p.xy; p.y+=1.46; vec2 q=vec2(length(p.xz),p.y);
-  float b=rb(q-vec2(0.,.45),vec2(.245,.45),.06), n=rb(q-vec2(0.,1.13),vec2(.070,.34),.02);
-  return min(smin(b,n,.34),rb(q-vec2(0.,1.42),vec2(.092,.04),.018)); }
-float localY(vec3 p){ p-=M; p.xy=rot(tilt)*p.xy; return p.y+1.46; }
-float liquid(vec3 p){ if(pour<=0.) return 9.;
-  float s=sqrt(max(M.y-p.y,0.)), cx=M.x*(1.-s/sqrt(M.y));
-  float r=mix(.055,.021,smoothstep(0.,1.1,s))*(1.+.13*sin(p.y*13.+T*13.)*smoothstep(.2,1.,s));
-  float d=max((length(vec2(p.x-cx,p.z))-r)*.7,max(p.y-M.y-.01,head-p.y));
-  if(head<=.02) for(int i=0;i<5;i++){ float f=float(i), ph=fract(T*1.15+f*.37), a=f*2.4+floor(T*1.15+f*.37)*1.7;
-    vec3 c=vec3(cos(a)*ph*.42,(ph-ph*ph)*1.25,sin(a)*ph*.42); d=min(d,length(p-c)-.030*(1.-ph*.6)); }
-  return d; }
-vec3 oilC(float th){ return mix(vec3(.98,.52,.030),vec3(.40,.135,.003),clamp(th,0.,1.)); }
-void main(){
-  vec2 uv=(gl_FragCoord.xy-.5*R)/R.y; vec2 v=uv-shift;
-  vec3 rd=normalize(B*vec3(v,foc)); vec3 col=sky(rd); float tw=1e5;
-  if(rd.y<-.002){
-    float t0=(A*.62-ro.y)/rd.y, t1=(-A*.45-ro.y)/rd.y, t=max(t0,0.); int n=Q>0?26:15;
-    for(int i=0;i<n;i++){ vec3 p=ro+rd*t; float o=smoothstep(0.,.12,oilM(p.xz)); float d=p.y-surf(p.xz,8,o); if(d<.003*t*.4) break; t+=max(d*.75,.004); if(t>t1){t=t1;break;} }
-    tw=t; vec3 p=ro+rd*t; float om=oilM(p.xz), o=smoothstep(-.01,.05,om), oo=smoothstep(0.,.12,om);
-    float e=max(.004,.0016*t); int k=Q>0?24:14;
-    float h0=surf(p.xz,k,oo),hx=surf(p.xz+vec2(e,0.),k,oo),hz=surf(p.xz+vec2(0.,e),k,oo);
-    vec3 N=normalize(vec3(h0-hx,e,h0-hz)); N=normalize(mix(N,vec3(0.,1.,0.),clamp(t*.018,0.,.85)));
-    vec3 No=normalize(mix(N,vec3(0.,1.,0.),.55)+vec3(-p.x,0.,-p.z)*.16*smoothstep(.16,.0,om)/max(length(p.xz),.2));
-    float F=.03+.97*pow(1.-max(dot(N,-rd),0.),5.);
-    vec3 rf=reflect(rd,N); rf.y=abs(rf.y);
-    vec3 sea=vec3(.010,.050,.066)+vec3(.02,.12,.12)*smoothstep(-.12,.14,p.y)*.55+vec3(.25,.15,.05)*pow(max(dot(rd,SUN),0.),4.)*.12;
-    sea+=sky(rf)*F;
-    // light spilling off the oil on to the water round it
-    sea+=vec3(.9,.5,.06)*exp(-max(-om,0.)*3.2)*.07*step(.01,oilR);
-    float Fo=.045+.95*pow(1.-max(dot(No,-rd),0.),5.); vec3 ro2=reflect(rd,No); ro2.y=abs(ro2.y);
-    float th=smoothstep(0.,1.1,om)*.75+noise(p.xz*3.+T*.1)*.22;
-    vec3 oil=oilC(th)*(.40+.55*pow(max(dot(refract(rd,No,.68),normalize(vec3(-.3,-.6,-.8))),0.),2.))+sky(ro2)*Fo*.95;
-    oil+=vec3(1.,.60,.15)*smoothstep(.09,.02,om)*.22;
-    vec3 film=.5+.5*cos(6.283*(om*3.4+vec3(0.,.33,.67))); sea+=film*exp(-max(-om,0.)*14.)*.06*step(.01,oilR);
-    col=mix(sea,oil,o);
-    col=mix(col,sky(normalize(vec3(rd.x,.015,rd.z))),1.-exp(-max(t-6.,0.)*.035));
-  }
-  // bottle and stream, only near where they are
-  vec3 cc=vec3(M.x*.5+.5,1.25,0.); float bb=dot(cc-ro,rd); float cl=length(cc-ro-rd*bb);
-  if(cl<2.1 && tilt>-.5){
-    float t=max(bb-2.1,.05), tm=min(bb+2.1,tw); float hit=0.; float db,dl;
-    for(int i=0;i<(Q>0?88:60);i++){ vec3 p=ro+rd*t; db=bottle(p); dl=liquid(p); float d=min(db,dl); if(d<.0012*t){hit=db<dl?1.:2.;break;} t+=d*.92; if(t>tm)break; }
-    if(hit>0.){
-      vec3 p=ro+rd*t; vec2 e=vec2(.0025,0.);
-      vec3 N= hit<1.5 ? normalize(vec3(bottle(p+e.xyy)-bottle(p-e.xyy),bottle(p+e.yxy)-bottle(p-e.yxy),bottle(p+e.yyx)-bottle(p-e.yyx)))
-                      : normalize(vec3(liquid(p+e.xyy)-liquid(p-e.xyy),liquid(p+e.yxy)-liquid(p-e.yxy),liquid(p+e.yyx)-liquid(p-e.yyx)));
-      float F=.04+.96*pow(1.-max(dot(N,-rd),0.),5.); vec3 rf=reflect(rd,N); vec3 spec=sky(vec3(rf.x,abs(rf.y),rf.z))*F;
-      spec+=vec3(1.,.93,.82)*pow(max(dot(rf,normalize(vec3(.55,.75,.6))),0.),90.)*1.6;
-      if(hit<1.5){
-        float lv=M.y+mix(-.62,.40,smoothstep(.9,1.75,tilt)); vec3 rr=refract(rd,N,.75); float s=.03, inside=0.;
-        for(int i=0;i<18;i++){ vec3 q=p+rr*s; float d=-bottle(q); if(d<.002)break; float st=max(d*.9,.012); if(q.y<lv) inside+=st; s+=st; }
-        vec3 q=p+rr*s; vec3 bd=normalize(mix(rd,rr,.6)); vec3 back=bd.y>0.?sky(bd):mix(vec3(.05,.10,.11),sky(vec3(bd.x,-bd.y,bd.z))*.6,.5);
-        vec3 ab=exp(-inside*vec3(.30,1.55,9.)); vec3 gl=back*vec3(.90,.95,.93)*.92;
-        col=gl*ab+step(.01,inside)*vec3(.62,.27,.008)*(1.-exp(-inside*3.))*.60;
-        float line=smoothstep(.012,.0,abs(p.y-lv))*step(.01,inside); col+=line*vec3(.9,.7,.3)*.5;
-        float ly=localY(p); if(ly>1.375) col=mix(col,vec3(.02,.10,.055)+spec*.6,.92);
-        col=mix(col,col*.35,pow(1.-abs(dot(N,-rd)),3.)*.75); col+=spec;
-      } else {
-        float f=max(dot(N,-rd),0.); vec3 rr=refract(rd,N,.68); vec3 bk=sky(vec3(rr.x,abs(rr.y),rr.z));
-        col=mix(oilC(.85),oilC(.0)*1.25,smoothstep(.1,.95,f))*(.42+bk*.75)+spec;
-      }
-    }
-  }
-  col=fogged(gam(tone(col*1.12)),uv,fog);
-  outC=vec4(col,1.);
-}`;
-
-/* ---------- under the surface: the page's background, and the oil line you sink through ---------- */
 export const DEEP_FS = HEAD + `
 uniform float depth,line,lineOn; uniform vec4 S[14]; uniform int N; uniform vec3 glow; uniform float sy;
 float asp;
 vec3 bg(vec2 p){ // p: x centred, y 0..1 up
   float d=clamp(depth+(1.-p.y)*.16,0.,1.);
-  vec3 c=mix(vec3(.028,.115,.125),vec3(.016,.044,.066),smoothstep(0.,.35,d)); c*=.80; c=mix(c,vec3(.0095,.0145,.024),smoothstep(.25,.9,d));
+  vec3 c=mix(vec3(.135,.205,.026),vec3(.070,.118,.018),smoothstep(0.,.35,d)); c*=.80; c=mix(c,vec3(.036,.064,.011),smoothstep(.25,.9,d));
   float up=1.-smoothstep(0.,.42,depth);
   float a=(p.x+.25)/(1.75-p.y); float ray=fbm(vec2(a*5.5+T*.05,T*.07))*fbm(vec2(a*13.-T*.04,3.));
   c+=vec3(.95,.68,.26)*pow(ray,1.6)*.62*up*smoothstep(-.1,1.2,p.y);
   vec2 q=mod((p+vec2(0.,-sy*.8))*vec2(5.2,6.6),6.2832)-250., i=q; float k=1.;
   for(int n=0;n<4;n++){ float t=T*.55*(1.-3.5/float(n+1)); i=q+vec2(cos(t-i.x)+sin(t+i.y),sin(t-i.y)+cos(t+i.x)); k+=1./length(vec2(q.x/(sin(i.x+t)/.005),q.y/(cos(i.y+t)/.005))); }
-  k=1.17-pow(k*.25,1.4); c+=vec3(.42,.62,.50)*min(pow(abs(k),8.),1.2)*mix(.012,.16,up*up);
+  k=1.17-pow(k*.25,1.4); c+=vec3(.60,.72,.16)*min(pow(abs(k),8.),1.2)*mix(.012,.16,up*up);
   c+=vec3(.80,.47,.09)*exp(-dot(p-glow.xy,p-glow.xy)*5.5)*glow.z*.30;
   return c; }
 float field(vec2 p,out float r){ float d=9.; r=.05; float W=0.,Z=0.;
@@ -237,6 +150,6 @@ void main(){ vec3 n=normalize(vn), v=normalize(vec3(0.,0.,4.2)-vp); if(dot(n,v)<
   if(vpart<.5){ vec3 a=pow(texture(label,vuv).rgb,vec3(2.2)); a*=mix(.62,1.,smoothstep(.02,.3,a.g));
     float d=max(dot(n,normalize(vec3(-.5,.45,.8))),0.)*.95+max(dot(n,normalize(vec3(.95,.1,.35))),0.)*.45+.22;
     c=a*d*1.55+env(r,.20)*(.016+.40*F); }
-  else if(vpart<1.5){ c=env(r,.08)*vec3(.80,.79,.75)*.85+.03; }
+  else if(vpart<1.5){ c=env(r,.08)*vec3(.95,.76,.36)*.95+vec3(.05,.036,.012); }
   else { vec3 a=vec3(.012,.115,.060); float d=max(dot(n,normalize(vec3(-.4,.8,.6))),0.)*1.1+.28; c=a*d*1.5+env(r,.12)*(.055+.5*F); if(vpart>2.5&&vpart<3.5) c*=.9; }
   c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14); o=vec4(pow(clamp(c,0.,1.),vec3(1./2.2))*alpha,alpha); }`;
