@@ -1,5 +1,5 @@
 import { drawLabel, labelFonts } from './label.js';
-import {FULL_VS,GLOBE_FS,DEEP_FS,TIN_VS,TIN_FS,OIL_VS,OIL_FS} from './shaders.js';
+import {FULL_VS,GLOBE_FS,DEEP_FS,TIN_VS,TIN_FS,OIL_VS,OIL_FS} from './shaders.js?v=4';
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const cl=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)), mix=(a,b,t)=>a+(b-a)*t, ss=(a,b,v)=>{v=cl((v-a)/(b-a));return v*v*(3-2*v)};
 const Q=new URLSearchParams(location.search), root=document.documentElement;
@@ -114,7 +114,7 @@ function drawOil(s,P){ let k=0; const put=(p,ox,oy,a,b)=>{ if(k>oilA.length-5) r
   for(let i=0;i<L.length;i++) if(L[i].r&&(!i||!L[i-1].r)) ball(L[i],S[i][2]*1.35);
   for(const n of s.blobs) ball(n,wide(n)*1.2);
   gl.useProgram(O.p); gl.uniform4f(O.u.place,P.x,P.y,P.z,0); gl.uniform1f(O.u.asp,W/H); gl.bindVertexArray(oilV); gl.bindBuffer(gl.ARRAY_BUFFER,oilB); gl.bufferSubData(gl.ARRAY_BUFFER,0,oilA.subarray(0,k)); gl.drawArrays(gl.TRIANGLES,0,k/5); }
-const tipB=$('#tip'); function label(s){ tipB.setAttribute('aria-pressed',s.want>0); tipB.textContent=s.want>0?'Stand it up':'Tip it and pour'; }
+const tipB=$('#tip')||document.createElement('button'); function label(s){ tipB.setAttribute('aria-pressed',s.want>0); tipB.textContent=s.want>0?'Stand it up':'Tip it and pour'; }
 const tipTo=(s,w)=>{ s.want=w; s.spin=Math.atan2(Math.sin(s.spin),Math.cos(s.spin)); s.vel=0; label(s); if(calm.matches){ s.oil=[];s.blobs=[];s.full=1;s.tip=w;s.tv=0;s.open=w; if(w) for(let i=0;i<80;i++) pour(s,1/75); s.full=1; } dirty=true; };
 function tins(vis){ if(!vis.length) return; gl.enable(gl.DEPTH_TEST); gl.clear(gl.DEPTH_BUFFER_BIT); const u=use(K); gl.uniform1i(u.label,6); gl.uniform1f(u.alpha,1); gl.bindVertexArray(tinV);
   for(const s of vis){ const P=pose(s); gl.useProgram(K.p); gl.bindVertexArray(tinV);
