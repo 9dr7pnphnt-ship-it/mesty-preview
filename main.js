@@ -73,7 +73,7 @@ const NB=small?9:14, B=[...Array(NB)].map((_,i)=>{ const z=((i*37)%NB)/NB; retur
 const ptr={x:9,y:9,on:false}; addEventListener('pointermove',e=>{ptr.x=(e.clientX-W/2)/H;ptr.y=1-e.clientY/H;ptr.on=true}); addEventListener('pointerleave',()=>ptr.on=false); addEventListener('pointerup',e=>{if(e.pointerType!=='mouse')ptr.on=false});
 let lane='edges', lastY=scrollY; const lanes=$$('[data-lane]'); const Sbuf=new Float32Array(56);
 function drops(dt,dy){ const a=W/H/2; let best=1e9; for(const l of lanes){ const r=l.getBoundingClientRect(), d=r.top>H*.6?1e8+r.top:r.bottom<H*.4?1e8-r.bottom:0; if(d<best){best=d;lane=l.dataset.lane;} }
-  B.forEach((b,i)=>{ let hx; if(tall) hx=(b.o<.5?-1:1)*(a-.004-b.o%.5*.05); else if(lane==='right') hx=mix(a*.16,a*.98,b.o); else if(lane==='left') hx=-mix(a*.16,a*.98,b.o); else hx=(b.o<.5?-1:1)*mix(a*.78,a*1.0,(b.o*2)%1);
+  B.forEach((b,i)=>{ let hx; if(tall) hx=(b.o<.5?-1:1)*(a+b.r*.45-b.o%.5*.016); else if(lane==='right') hx=mix(a*.16,a*.98,b.o); else if(lane==='left') hx=-mix(a*.16,a*.98,b.o); else hx=(b.o<.5?-1:1)*mix(a*.78,a*1.0,(b.o*2)%1);
     if(calm.matches) b.x=hx; b.vx+=(hx-b.x)*1.6*dt; b.vy+=((.018+b.z*.03)-b.vy)*1.4*dt;
     if(ptr.on){ const X=b.x-ptr.x,Y=b.y-ptr.y,d=Math.hypot(X,Y),k=.17+b.r; if(d<k){ const p=(1-d/k)*3.2*dt; b.vx+=X/(d+.01)*p; b.vy+=Y/(d+.01)*p; } }
     b.vx*=Math.exp(-1.9*dt); b.vy*=Math.exp(-.7*dt); b.x+=b.vx*dt; b.y+=b.vy*dt+dy/H*(.35+b.z*.55);

@@ -89,13 +89,14 @@ vec3 bg(vec2 p){ // p: x centred, y 0..1 up
   k=1.17-pow(k*.25,1.4); c+=vec3(.60,.72,.16)*min(pow(abs(k),8.),1.2)*mix(.012,.16,up*up);
   c+=vec3(.80,.47,.09)*exp(-dot(p-glow.xy,p-glow.xy)*5.5)*glow.z*.30;
   return c; }
-float field(vec2 p,out float r){ float d=9.; r=.05; float W=0.,Z=0.;
+float GL; // how much of this drop is clear liquid glass: every third one
+float field(vec2 p,out float r){ float d=9.; r=.05; float W=0.,Z=0.,Y=0.;
   for(int i=0;i<N;i++){ vec4 s=S[i]; vec2 v=p-s.xy; v.y*=1.-.05*sin(T*1.3+float(i)*2.); float l=length(v)-s.z*(1.+.05*sin(atan(v.y,v.x)*2.+T+float(i)));
-    float w=exp(-max(l,0.)*30.); W+=w; Z+=w*s.z; float k=.075,h=max(k-abs(d-l),0.)/k; d=min(d,l)-h*h*k*.25; }
-  r=max(Z/max(W,1e-4),.012); return d; }
+    float w=exp(-max(l,0.)*30.); W+=w; Z+=w*s.z; Y+=w*(i%3==1?1.:0.); float k=.075,h=max(k-abs(d-l),0.)/k; d=min(d,l)-h*h*k*.25; }
+  r=max(Z/max(W,1e-4),.012); GL=Y/max(W,1e-4); return d; }
 void main(){
   asp=R.x/R.y; vec2 p=vec2((gl_FragCoord.x-.5*R.x)/R.y,gl_FragCoord.y/R.y);
-  vec3 c=bg(p); float r; float px=1.5/R.y; float d=field(p,r);
+  vec3 c=bg(p); float r; float px=1.5/R.y; float d=field(p,r); float gls=smoothstep(.25,.75,GL);
   if(d<px){
     vec2 e=vec2(.003,0.); float r2; vec2 g=vec2(field(p+e.xy,r2)-d,field(p+e.yx,r2)-d)/e.x;
     float in_=clamp(-d/r,0.,1.), z=sqrt(max(1.-(1.-in_)*(1.-in_),0.)); vec3 n=normalize(vec3(g*(1.-in_),z+.02));
@@ -106,6 +107,12 @@ void main(){
     vec3 rf=reflect(vec3(0.,0.,-1.),n); vec2 q=(rf.xy-vec2(-.55,.62))*mat2(.9,.42,-.42,.9);
     o+=vec3(1.,.97,.9)*smoothstep(.20,.13,abs(q.x))*smoothstep(.27,.19,abs(q.y))*.85;
     o+=vec3(1.,.9,.7)*smoothstep(.10,.03,length(rf.xy-vec2(.62,-.60)))*.5;
+    if(gls>.01){ // clear glass: bends what is behind it, splits the colour at the edge, light gathers at the bottom
+      float e2=1.-in_, bend=r*(.35+2.1*e2*e2*e2); vec3 g1=bg(p-n.xy*bend), g2=bg(p-n.xy*bend*1.16-vec2(0.,.004)); vec3 lq=vec3(g2.r,g1.g,g1.b*.8+g2.b*.2)*1.55+vec3(.10,.085,.022);
+      lq+=vec3(1.,.80,.30)*pow(low,2.5)*(.16+.30*e2); lq*=1.-.42*smoothstep(.55,.95,e2)*(1.-low);
+      float rim=smoothstep(.86,.97,e2)*(1.-smoothstep(.985,1.,e2)); lq+=vec3(1.,.98,.86)*rim*(.22+.75*pow(abs(dot(normalize(n.xy+1e-4),normalize(vec2(-.6,.8)))),3.));
+      lq+=vec3(1.,.99,.95)*smoothstep(.20,.10,abs(q.x))*smoothstep(.27,.15,abs(q.y))*.80+vec3(1.,.95,.8)*smoothstep(.12,.02,length(rf.xy-vec2(.62,-.60)))*.55;
+      o=mix(o,lq,gls); }
     c=mix(c,o,smoothstep(px,-px,d));
   }
   c=gam(tone(c*1.1)); float al=1.;
