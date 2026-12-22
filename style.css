@@ -13,8 +13,7 @@ h3{letter-spacing:-.01em;line-height:1.12}h2{font-size:clamp(40px,6vw,92px)}p{te
 .top{position:fixed;z-index:5;inset:0 0 auto;display:flex;justify-content:space-between;align-items:center;padding:max(14px,env(safe-area-inset-top)) var(--pad) 14px;pointer-events:none}
 .top>*{pointer-events:auto;position:relative}
 .top:before{content:"";position:absolute;inset:0 0 -26px;background:linear-gradient(rgba(30,42,15,.62),transparent);backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px);-webkit-mask:linear-gradient(#000 45%,transparent);mask:linear-gradient(#000 45%,transparent);opacity:0;transition:opacity .3s}.deep .top:before{opacity:1}
-.mark{font:400 42px/1 "Caveat Brush",cursive;text-decoration:none;position:relative;padding:4px 0}
-.mark:before{content:"";position:absolute;left:-1px;top:3px;width:15px;height:9px;background:var(--leaf);border-radius:0 100% 0 100%;transform:rotate(-58deg)}
+.mark{display:block;padding:4px 0;transition:transform .16s var(--out)}.mark:active{transform:scale(.97)}.mark img{display:block;width:104px;height:auto}
 .top nav{display:flex;gap:4px;padding:5px;border-radius:999px;background:rgba(30,42,15,.55);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
 .top nav a{padding:9px 16px;border-radius:999px;text-decoration:none;font-size:16px;font-weight:500;transition:background .2s,transform .16s var(--out)}.top nav a:active{transform:scale(.97)}
 @media(hover:hover) and (pointer:fine){.top nav a:hover{background:rgba(246,247,248,.14)}}
@@ -67,7 +66,7 @@ footer{background:rgba(30,42,15,.82);position:relative;padding:26px var(--pad) m
 
 @media(max-width:620px){.top nav{display:none}}
 @media(max-aspect-ratio:4/5){
-  .mark{font-size:38px}
+  .mark img{width:92px}
   .lead{width:auto;right:var(--pad);bottom:104px}.lead h1{font-size:clamp(40px,11.6vw,84px)}.lead p{margin-top:12px;font-size:1.05em}
   .split{grid-template-columns:1fr;min-height:0;padding-top:14vh}.split .tin-slot{height:68svh}
   #good{padding:12vh calc(var(--pad) + 14px) 14vh}#good ul{margin-top:6vh}
