@@ -142,6 +142,7 @@ void main(){ vec3 q=p, m=n; vec2 cc=vec2(.125,0.);
   if(part>2.5){ q.y+=cap.y*.105; }
   if(part>3.5){ q.y+=cap.z*.17; q.x+=cap.z*.10; float a=-cap.z*.7; vec2 o=vec2(cc.x+cap.z*.10,.54+cap.y*.105+cap.z*.17); vec2 v=q.xy-o; float c=cos(a),s=sin(a); q.xy=o+vec2(c*v.x-s*v.y,s*v.x+c*v.y); m.xy=vec2(c*m.x-s*m.y,s*m.x+c*m.y); }
   if(part>4.5){ vec2 o=vec2(cc.x-.034,.545); float a=cap.x*1.15; vec2 v=p.xy-o; float c=cos(a),s=sin(a); vec2 w=o+vec2(c*v.x-s*v.y,s*v.x+c*v.y); q.xy+=w-p.xy; }
+  if(part>3.5) q=mix(q,vec3(cc.x+.12,.95,0.),place.w); // the cap goes away while pouring
   q=Rm*q; vn=Rm*m; vp=q; vuv=uv; vpart=part; float D=4.2, w=1.-q.z/D;
   gl_Position=vec4(q.x*place.z/asp+place.x*w,q.y*place.z+place.y*w,-q.z*.2*w,w); }`;
 export const TIN_FS = `#version 300 es
@@ -160,3 +161,17 @@ void main(){ vec3 n=normalize(vn), v=normalize(vec3(0.,0.,4.2)-vp); if(dot(n,v)<
   else if(vpart<1.5){ c=env(r,.08)*vec3(.95,.76,.36)*.95+vec3(.05,.036,.012); }
   else { vec3 a=vec3(.012,.115,.060); float d=max(dot(n,normalize(vec3(-.4,.8,.6))),0.)*1.1+.28; c=a*d*1.5+env(r,.12)*(.055+.5*F); if(vpart>2.5&&vpart<3.5) c*=.9; }
   c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14); o=vec4(pow(clamp(c,0.,1.),vec3(1./2.2))*alpha,alpha); }`;
+
+/* ---------- oil leaving the tin ---------- */
+export const OIL_VS = `#version 300 es
+in vec3 p; in vec2 n; uniform vec4 place; uniform float asp; out vec2 q2;
+void main(){ q2=n; float w=1.-p.z/4.2; gl_Position=vec4(p.x*place.z/asp+place.x*w,p.y*place.z+place.y*w,-p.z*.2*w,w); }`;
+export const OIL_FS = `#version 300 es
+precision highp float; in vec2 q2; out vec4 o;
+void main(){ float r=length(q2), a=1.-smoothstep(1.-fwidth(r)*1.6,1.,r); if(a<=.003) discard; r=min(r,1.);
+  vec3 n=vec3(q2,sqrt(1.-r*r)); float thick=n.z;
+  vec3 c=mix(vec3(.36,.22,.008),vec3(.93,.62,.05),smoothstep(-.75,.8,n.x*.8-n.y*.25)); // light bends through to the far side
+  c=mix(c,vec3(.30,.19,.01),smoothstep(.72,1.,r)*.75); c+=vec3(.55,.42,.05)*smoothstep(.35,.95,thick)*.35;
+  float s1=smoothstep(.17,.04,abs(n.x+.46))*smoothstep(-.7,.1,n.z), s2=smoothstep(.09,.02,abs(n.x-.68));
+  c+=vec3(1.,.96,.82)*s1*.95+vec3(1.,.90,.55)*s2*.45;
+  o=vec4(pow(clamp(c,0.,1.),vec3(1./1.6))*a,a)*mix(.97,.80,smoothstep(.5,1.,thick)); }`;

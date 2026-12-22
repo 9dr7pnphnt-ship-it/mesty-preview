@@ -1,5 +1,5 @@
 import { drawLabel, labelFonts } from './label.js';
-import {FULL_VS,GLOBE_FS,DEEP_FS,TIN_VS,TIN_FS} from './shaders.js';
+import {FULL_VS,GLOBE_FS,DEEP_FS,TIN_VS,TIN_FS,OIL_VS,OIL_FS} from './shaders.js';
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const cl=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)), mix=(a,b,t)=>a+(b-a)*t, ss=(a,b,v)=>{v=cl((v-a)/(b-a));return v*v*(3-2*v)};
 const Q=new URLSearchParams(location.search), root=document.documentElement;
@@ -13,7 +13,7 @@ const prog=(vs,fs)=>{ const p=gl.createProgram();
   for(const [t,s] of [[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]]){ const h=gl.createShader(t); gl.shaderSource(h,s); gl.compileShader(h); if(!gl.getShaderParameter(h,gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(h)); gl.attachShader(p,h); }
   ['a','p','n','uv','part'].forEach((n,i)=>gl.bindAttribLocation(p,n==='a'?0:i-1,n)); gl.linkProgram(p); if(!gl.getProgramParameter(p,gl.LINK_STATUS)) console.error(gl.getProgramInfoLog(p));
   const u={}; for(let i=0,n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);i<n;i++){ const x=gl.getActiveUniform(p,i); u[x.name.replace('[0]','')]=gl.getUniformLocation(p,x.name); } return {p,u}; };
-const G=prog(FULL_VS,GLOBE_FS), D=prog(FULL_VS,DEEP_FS), K=prog(TIN_VS,TIN_FS);
+const G=prog(FULL_VS,GLOBE_FS), D=prog(FULL_VS,DEEP_FS), K=prog(TIN_VS,TIN_FS), O=prog(OIL_VS,OIL_FS);
 const full=gl.createVertexArray(); gl.bindVertexArray(full); gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
 const small=Math.min(screen.width,screen.height)<700||gl.getParameter(gl.MAX_TEXTURE_SIZE)<4096, sfx=small?'-s':'';
 const aniso=gl.getExtension('EXT_texture_filter_anisotropic');
@@ -61,7 +61,7 @@ const size=()=>{ W=innerWidth; H=cv.clientHeight||innerHeight; tall=W/H<.8; scal
 addEventListener('resize',size); size();
 const forced=Q.has('f')?+Q.get('f'):null;
 let f=forced??0, playing=false, rush=1, land=0, tm=Q.has('f')?20:0, ready=false;
-const hero=$('#hero'), origin=$('#origin'), slots=$$('.tin-slot').map(el=>({el,spin:0,vel:0,drag:false}));
+const hero=$('#hero'), origin=$('#origin'), slots=$$('.tin-slot').map(el=>({el,spin:0,vel:0,drag:false,open:0,tip:0,tv:0,want:0,full:1,oil:[],blobs:[],acc:0,drip:0,wait:0}));
 const setLanded=()=>root.classList.add('landed');
 const play=()=>{ f=0; land=0; rush=1; playing=true; root.classList.remove('landed'); };
 $('#skip').onclick=()=>{ rush=7; };
@@ -89,9 +89,36 @@ function globe(keys,t,o){ const [la,lo,ld,ti]=key(keys,t), d=Math.exp(ld)*(tall?
   gl.uniform3fv(u.C,C); gl.uniformMatrix3fv(u.B,false,M3); gl.uniform1f(u.foc,1.65); gl.uniform1f(u.night,o.night); gl.uniform1f(u.prog,o.prog); gl.uniform1f(u.alpha,o.alpha); gl.uniform1f(u.fog,o.fog); gl.uniform2f(u.shift,o.sx,o.sy);
   gl.uniform3fv(u.sun,nrm(ll(18,62).map((v,i)=>v*.8+Tn[i]*.75))); gl.uniform3fv(u.PA,PA); gl.uniform3fv(u.PB,PB); for(const k in units) gl.uniform1i(u[k],units[k]); tri(); }
 function deep(depth,line,glow){ const u=use(D); gl.uniform1f(u.depth,depth); gl.uniform1f(u.line,line??0); gl.uniform1f(u.lineOn,line==null?0:1); gl.uniform4fv(u.S,Sbuf); gl.uniform1i(u.N,NB); gl.uniform3f(u.glow,...glow); gl.uniform1f(u.sy,scrollY/H); tri(); }
+/* ---------- tipping the tin: the oil inside runs out ---------- */
+const TIP=1.92, turn=(M,v)=>[M[0]*v[0]+M[3]*v[1]+M[6]*v[2],M[1]*v[0]+M[4]*v[1]+M[7]*v[2],M[2]*v[0]+M[5]*v[1]+M[8]*v[2]];
+function pose(s){ const r=s.r, k=ss(0,.5,s.tip), y=mix(s.yaw+s.spin,-.3,k), x=mix(s.pitch,.10,k), a=s.tip*TIP, cy=Math.cos(y),sy=Math.sin(y),cx=Math.cos(x),sx=Math.sin(x),c=Math.cos(a),q=Math.sin(a), M=[];
+  for(const [i,j,l] of [[cy,sx*sy,-cx*sy],[0,cx,sx],[sy,-sx*cy,cx*cy]]) M.push(c*i-q*j,q*i+c*j,l);
+  const unit=r.height*.86, fit=Math.min(1,r.width/(unit*(r.width<520?1.5:1.3))), side=r.width<520?.25:.10, z=unit*mix(1,fit,k); // smaller while lying down, so it stays on the screen
+  return {M,z:z/H*2,x:(r.left+r.width/2+z*side*k)/W*2-1,y:1-(r.top+r.height/2-z*.24*k)/H*2+Math.sin(tm*.8)*.006,cap:s.open>0?[ss(0,.35,s.open),ss(.15,.6,s.open),ss(.5,1,s.open)]:s.cap}; }
+function pour(s,dt){ if(s.el.dataset.tin!=='hero'||!dt) return;
+  const on=s.want>0||s.held; s.open=cl(s.open+(on||s.tip>.06?dt/.55:-dt/.55));
+  if(s.held){ if(s.open>.8) s.tip+=(s.aim-s.tip)*Math.min(1,dt*9); s.tv=0; } else { const to=s.open>.8?s.want:0; s.tv+=((to-s.tip)*17-s.tv*8.2)*dt; s.tip+=s.tv*dt; }
+  const starts=mix(.84,.70,s.full), flow=s.open>.8&&s.full>0?cl((s.tip-starts)/.16):0; // a fuller tin starts to pour sooner
+  s.full=flow>0?Math.max(0,s.full-dt*flow/9):s.tip<.2?Math.min(1,s.full+dt*.7):s.full;
+  if(s.full<=0&&s.want){ s.want=0; label(s); }
+  for(const l of [s.oil,s.blobs]){ for(const n of l){ n.v[1]-=4.6*dt; for(let i=0;i<3;i++) n.p[i]+=n.v[i]*dt; } while(l.length&&l[0].p[1]<-3.4) l.shift(); }
+  if(!s.r) return; const M=pose(s).M, at=turn(M,[.125,.597,0]), d=turn(M,[0,1,0]), sp=.22+.26*flow, wob=1+.10*Math.sin(tm*9)*(1-flow*.5);
+  const node=r=>({p:[...at],v:[d[0]*sp,d[1]*sp-.05,d[2]*sp],r,sp});
+  if(flow>.10){ s.acc+=dt; if(s.acc>=1/75){ s.acc=0; s.oil.push(node(.0305*Math.sqrt(flow)*wob)); if(s.oil.length>170) s.oil.shift(); } s.last=true; }
+  else { if(s.last){ s.oil.push(node(0)); s.last=false; s.drip=6; s.wait=.12; } if(s.drip>0&&s.tip>.3&&(s.wait-=dt)<0){ s.drip--; s.wait=.16+.10*(6-s.drip); s.blobs.push(node(.017-.0012*(6-s.drip))); } } }
+const oilV=gl.createVertexArray(), oilB=gl.createBuffer(), oilA=new Float32Array(5*6*420); gl.bindVertexArray(oilV); gl.bindBuffer(gl.ARRAY_BUFFER,oilB); gl.bufferData(gl.ARRAY_BUFFER,oilA.byteLength,gl.DYNAMIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0,3,gl.FLOAT,false,20,0); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1,2,gl.FLOAT,false,20,12); gl.bindVertexArray(null);
+function drawOil(s,P){ let k=0; const put=(p,ox,oy,a,b)=>{ if(k>oilA.length-5) return; oilA[k++]=p[0]+ox;oilA[k++]=p[1]+oy;oilA[k++]=p[2];oilA[k++]=a;oilA[k++]=b; };
+  const wide=n=>n.r*Math.sqrt(n.sp/Math.max(n.sp,Math.hypot(...n.v)))*1.12, L=s.oil, S=L.map((n,i)=>{ const a=L[Math.max(0,i-1)].p,b=L[Math.min(L.length-1,i+1)].p,x=a[0]-b[0],y=a[1]-b[1],l=Math.hypot(x,y)||1; return [-y/l,x/l,wide(n)]; });
+  const ball=(n,r)=>{ const st=1+Math.min(.5,Math.abs(n.v[1])*.12); for(const [a,b] of [[-1,-1],[1,-1],[-1,1],[1,-1],[1,1],[-1,1]]) put(n.p,a*r,b*r*st,a,b); };
+  for(let i=0;i<L.length-1;i++){ const a=L[i],b=L[i+1],A=S[i],B=S[i+1]; if(!a.r) continue; for(const [n,q,g] of [[a,A,-1],[a,A,1],[b,B,-1],[a,A,1],[b,B,1],[b,B,-1]]) put(n.p,q[0]*q[2]*g,q[1]*q[2]*g,q[0]*g,q[1]*g); }
+  for(let i=0;i<L.length;i++) if(L[i].r&&(!i||!L[i-1].r)) ball(L[i],S[i][2]*1.35);
+  for(const n of s.blobs) ball(n,wide(n)*1.2);
+  gl.useProgram(O.p); gl.uniform4f(O.u.place,P.x,P.y,P.z,0); gl.uniform1f(O.u.asp,W/H); gl.bindVertexArray(oilV); gl.bindBuffer(gl.ARRAY_BUFFER,oilB); gl.bufferSubData(gl.ARRAY_BUFFER,0,oilA.subarray(0,k)); gl.drawArrays(gl.TRIANGLES,0,k/5); }
+const tipB=$('#tip'); function label(s){ tipB.setAttribute('aria-pressed',s.want>0); tipB.textContent=s.want>0?'Stand it up':'Tip it and pour'; }
+const tipTo=(s,w)=>{ s.want=w; s.spin=Math.atan2(Math.sin(s.spin),Math.cos(s.spin)); s.vel=0; label(s); if(calm.matches){ s.oil=[];s.blobs=[];s.full=1;s.tip=w;s.tv=0;s.open=w; if(w) for(let i=0;i<80;i++) pour(s,1/75); s.full=1; } dirty=true; };
 function tins(vis){ if(!vis.length) return; gl.enable(gl.DEPTH_TEST); gl.clear(gl.DEPTH_BUFFER_BIT); const u=use(K); gl.uniform1i(u.label,6); gl.uniform1f(u.alpha,1); gl.bindVertexArray(tinV);
-  for(const s of vis){ const r=s.r, y=s.yaw+s.spin, x=s.pitch, cy=Math.cos(y),sy=Math.sin(y),cx=Math.cos(x),sx=Math.sin(x);
-    gl.uniformMatrix3fv(u.Rm,false,[cy,sx*sy,-cx*sy, 0,cx,sx, sy,-sx*cy,cx*cy]); gl.uniform4f(u.place,(r.left+r.width/2)/W*2-1,1-(r.top+r.height/2)/H*2+Math.sin(tm*.8)*.006,r.height/H*2*.86,0); gl.uniform1f(u.asp,W/H); gl.uniform3fv(u.cap,s.cap); gl.drawElements(gl.TRIANGLES,I.length,gl.UNSIGNED_INT,0); }
+  for(const s of vis){ const P=pose(s); gl.useProgram(K.p); gl.bindVertexArray(tinV);
+    gl.uniformMatrix3fv(u.Rm,false,P.M); gl.uniform4f(u.place,P.x,P.y,P.z,ss(.55,1,s.open)); gl.uniform1f(u.asp,W/H); gl.uniform3fv(u.cap,P.cap); gl.drawElements(gl.TRIANGLES,I.length,gl.UNSIGNED_INT,0); if(s.oil.length||s.blobs.length) drawOil(s,P); }
   gl.disable(gl.DEPTH_TEST); }
 const steps=$$('#open li');
 function frame(dt){
@@ -117,9 +144,11 @@ function tick(now){ requestAnimationFrame(tick); const dt=Math.min(.05,(now-last
   if(forced===null) tm+=dt; else if(Q.has('live')) tm+=dt;
   if(playing){ if(scrollY>60) rush=Math.max(rush,7); f+=dt/14*rush; if(f>=1){f=1;playing=false;} if(f>.82) setLanded(); } else if(f>=1) land+=dt;
   for(const o of slots){ if(!o.drag){ o.spin+=o.vel*dt; o.vel*=Math.exp(-1.6*dt); if(Math.abs(o.vel)<.15) o.spin-=Math.atan2(Math.sin(o.spin),Math.cos(o.spin))*Math.min(1,dt*.9); } }
+  for(const o of slots) pour(o,dt);
   frame(dt); dirty=false;
   if(raw<200&&forced===null){ acc+=raw; if(++cnt===45){ const m=acc/cnt; acc=cnt=0; if(m>20.5&&quality>.45){quality*=.82;size();idle=0;} else if(m<17.5&&quality<1&&++idle>8){quality=Math.min(1,quality*1.1);size();idle=-20;} } } }
-for(const o of slots){ let px=0,pt=0; const el=o.el; el.addEventListener('pointerdown',e=>{o.drag=true;px=e.clientX;pt=e.timeStamp;o.vel=0;el.setPointerCapture(e.pointerId)}); el.addEventListener('pointermove',e=>{ if(!o.drag)return; const d=(e.clientX-px)*.0095,t=Math.max(8,e.timeStamp-pt)/1000; o.spin+=d; dirty=true; if(calm.matches){px=e.clientX;return;} o.vel=mix(o.vel,d/t,.5); px=e.clientX;pt=e.timeStamp; }); const up=()=>o.drag=false; el.addEventListener('pointerup',up); el.addEventListener('pointercancel',up);
+tipB.onclick=()=>{ const s=slots.find(o=>o.el.dataset.tin==='hero'); if(!s.want&&s.full<.4) s.full=1; tipTo(s,s.want?0:1); };
+for(const o of slots){ let px=0,pt=0,py=0,st=0; const tips=o.el.dataset.tin==='hero'; const el=o.el; el.addEventListener('pointerdown',e=>{o.drag=true;py=e.clientY;st=o.tip;px=e.clientX;pt=e.timeStamp;o.vel=0;el.setPointerCapture(e.pointerId)}); el.addEventListener('pointermove',e=>{ if(!o.drag)return; const dn=(e.clientY-py)/260; if(tips&&e.pointerType!=='touch'&&!calm.matches&&(o.held||Math.abs(dn)>.09)){ if(!o.held){o.held=true;st=o.tip;} o.aim=cl(st+dn,0,1.08); } const d=(e.clientX-px)*.0095,t=Math.max(8,e.timeStamp-pt)/1000; o.spin+=d; dirty=true; if(calm.matches){px=e.clientX;return;} o.vel=mix(o.vel,d/t,.5); px=e.clientX;pt=e.timeStamp; }); const up=()=>{ o.drag=false; if(o.held){ o.held=false; tipTo(o,o.aim>.45?1:0); } }; el.addEventListener('pointerup',up); el.addEventListener('pointercancel',up);
   el.addEventListener('keydown',e=>{ const k={ArrowLeft:-1,ArrowRight:1}[e.key]; if(k){ if(calm.matches){o.spin+=k*.4;dirty=true;} else o.vel+=k*3.5; e.preventDefault(); } }); }
 cv.addEventListener('webglcontextlost',e=>{e.preventDefault();root.classList.add('plain','landed')});
 const go=()=>{ if(ready) return; ready=true; root.classList.add('ready'); if(calm.matches||scrollY>80){ f=1; land=9; setLanded(); } else play(); dirty=true; };
