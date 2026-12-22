@@ -99,7 +99,7 @@ function frame(dt){
   root.style.setProperty('--sink',ss(.04,.62,s)); root.classList.toggle('sinking',s>.02); root.dataset.stage=f<.27?'turkey':f<.42?'between':f<.62?'africa':'pour';
   root.classList.toggle('deep',under); drops(dt,dy); const max=root.scrollHeight-H, depth=cl((y-hero.offsetHeight+H)/(max-hero.offsetHeight+H)*1.05);
   gl.viewport(0,0,cv.width,cv.height); gl.disable(gl.BLEND);
-  if(!under&&f<.66) globe(FLY,Math.min(1,f/.60),{night:0,prog:ss(.12,.53,f),alpha:1,fog:ss(.50,.60,f),sx:0,sy:tall?.08:0});
+  if(!under&&f<.66) globe(FLY,Math.min(1,f/.60),{night:.94,prog:ss(.12,.53,f),alpha:1,fog:ss(.50,.60,f),sx:0,sy:tall?.08:0});
   const vis=[]; let glow=[0,.5,0];
   for(const o of slots){ const r=o.el.getBoundingClientRect(); if(r.bottom<-80||r.top>H+80) continue; const c=(r.top+r.height/2)/H; o.r=r; o.cap=[0,0,0]; o.pitch=.16+(c-.5)*.30; o.yaw=-.42+(c-.5)*1.5;
     if(o.el.dataset.tin==='open'){ const b=$('#open').getBoundingClientRect(), p=cl(-b.top/(b.height-H)); o.cap=[ss(.06,.30,p),ss(.36,.60,p),ss(.68,.92,p)]; o.pitch=.62; o.yaw=-.35+p*.35; const n=p<.33?0:p<.66?1:2; steps.forEach((l,i)=>l.classList.toggle('on',i===n)); }

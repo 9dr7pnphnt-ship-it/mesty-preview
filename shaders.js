@@ -33,7 +33,7 @@ void main(){
   col+=vec3(.9,.93,1.)*smoothstep(.975,1.,st)*smoothstep(.09,.0,length(off))*.7;
   vec3 near=C-rd*min(b,0.); float alt=length(near)-1.;
   float lit=mix(clamp(dot(normalize(near),sun)*.8+.35,0.,1.),.35,night);
-  vec3 air=mix(vec3(.30,.55,.95),vec3(.42,.36,.34),night);
+  vec3 air=mix(vec3(.30,.55,.95),vec3(.98,.44,.15),night);
   if(h<0.||b>0.) col+=air*lit*(exp(-max(alt,0.)*38.)*.85+exp(-max(alt,0.)*9.)*.13);
   else {
     float t=-b-sqrt(h); vec3 p=C+rd*t;
@@ -51,7 +51,7 @@ void main(){
     vec3 g=mix(d*1.75,seaC,sea)*day*(1.-sh*.35);
     g=mix(g,vec3(.95)*day,smoothstep(.25,.95,cl)*.72);
     float L=pow(texture(lights,w).r,1.9)*.75; L=mix(L,texture(southlights,q2).r,k2);
-    vec3 ng=mix(d*vec3(.13,.14,.18),vec3(.004,.010,.018),sea)+mix(vec3(1.,.42,.09),vec3(1.,.80,.45),L)*pow(L,1.45)*2.6;
+    float dusk=smoothstep(-.25,.95,nl); vec3 ng=mix(d*mix(vec3(.10,.085,.10),vec3(.95,.52,.24),dusk*.62),mix(vec3(.004,.012,.016),vec3(.10,.048,.018),dusk*dusk*.42),sea)*(1.-sh*.4)+vec3(.85,.42,.18)*smoothstep(.3,.95,cl)*dusk*.20+vec3(1.,.50,.16)*sea*pow(max(dot(p,H),0.),28.)*.34+mix(vec3(1.,.42,.09),vec3(1.,.80,.45),L)*pow(L,1.45)*2.6;
     g=mix(g,ng,night);
     // the oil's road
     vec3 n=normalize(cross(PA,PB)); float full=acos(clamp(dot(PA,PB),-1.,1.));
@@ -66,7 +66,7 @@ void main(){
     float onp=smoothstep(0.,.02,prog);
     g=mix(g,vec3(1.,.85,.42)*1.6,smoothstep(px*6.,px*4.5,hd)*onp)+gold*exp(-hd/(px*9.))*onp*.8;
     float pa=length(p-PA); g=mix(g,vec3(1.,.9,.6),smoothstep(px*4.4,px*3.2,pa));
-    g+=air*fr*lit*mix(1.15,.55,night);
+    g+=air*fr*lit*mix(1.15,1.05,night);
     col=g;
   }
   col=fogged(gam(tone(col*1.15)),uv,fog);
@@ -74,7 +74,7 @@ void main(){
   outC=vec4(col*alpha,alpha);
 }`;
 
-/* ---------- the sea, the bottle and the pour ---------- */
+/* ---------- the deep oil and its drops ---------- */
 export const DEEP_FS = HEAD + `
 uniform float depth,line,lineOn; uniform vec4 S[14]; uniform int N; uniform vec3 glow; uniform float sy;
 float asp;
