@@ -172,6 +172,7 @@ void main(){ float r=length(q2), a=1.-smoothstep(1.-fwidth(r)*1.6,1.,r); if(a<=.
   vec3 n=vec3(q2,sqrt(1.-r*r)); float thick=n.z;
   vec3 c=mix(vec3(.36,.22,.008),vec3(.93,.62,.05),smoothstep(-.75,.8,n.x*.8-n.y*.25)); // light bends through to the far side
   c=mix(c,vec3(.30,.19,.01),smoothstep(.72,1.,r)*.75); c+=vec3(.55,.42,.05)*smoothstep(.35,.95,thick)*.35;
-  float s1=smoothstep(.17,.04,abs(n.x+.46))*smoothstep(-.7,.1,n.z), s2=smoothstep(.09,.02,abs(n.x-.68));
+  float fw=min(fwidth(q2.x)+fwidth(q2.y),1.2), dim=1./(1.+fw*3.); // thin oil: a softer, wider shine, so it never looks beaded
+  float s1=smoothstep(.17+fw,.04,abs(n.x+.46))*smoothstep(-.7,.1,n.z)*dim, s2=smoothstep(.09+fw,.02,abs(n.x-.68))*dim;
   c+=vec3(1.,.96,.82)*s1*.95+vec3(1.,.90,.55)*s2*.45;
   o=vec4(pow(clamp(c,0.,1.),vec3(1./1.6))*a,a)*mix(.97,.80,smoothstep(.5,1.,thick)); }`;

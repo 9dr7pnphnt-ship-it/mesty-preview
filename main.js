@@ -1,5 +1,5 @@
 import { drawLabel, labelFonts } from './label.js';
-import {FULL_VS,GLOBE_FS,DEEP_FS,TIN_VS,TIN_FS,OIL_VS,OIL_FS} from './shaders.js?v=4';
+import {FULL_VS,GLOBE_FS,DEEP_FS,TIN_VS,TIN_FS,OIL_VS,OIL_FS} from './shaders.js?v=5';
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const cl=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)), mix=(a,b,t)=>a+(b-a)*t, ss=(a,b,v)=>{v=cl((v-a)/(b-a));return v*v*(3-2*v)};
 const Q=new URLSearchParams(location.search), root=document.documentElement;
@@ -108,7 +108,7 @@ function pour(s,dt){ if(s.el.dataset.tin!=='hero'||!dt) return;
   else { if(s.last){ s.oil.push(node(0)); s.last=false; s.drip=6; s.wait=.12; } if(s.drip>0&&s.tip>.3&&(s.wait-=dt)<0){ s.drip--; s.wait=.16+.10*(6-s.drip); s.blobs.push(node(.017-.0012*(6-s.drip))); } } }
 const oilV=gl.createVertexArray(), oilB=gl.createBuffer(), oilA=new Float32Array(5*6*420); gl.bindVertexArray(oilV); gl.bindBuffer(gl.ARRAY_BUFFER,oilB); gl.bufferData(gl.ARRAY_BUFFER,oilA.byteLength,gl.DYNAMIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0,3,gl.FLOAT,false,20,0); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1,2,gl.FLOAT,false,20,12); gl.bindVertexArray(null);
 function drawOil(s,P){ let k=0; const put=(p,ox,oy,a,b)=>{ if(k>oilA.length-5) return; oilA[k++]=p[0]+ox;oilA[k++]=p[1]+oy;oilA[k++]=p[2];oilA[k++]=a;oilA[k++]=b; };
-  const wide=n=>n.r*Math.sqrt(n.sp/Math.max(n.sp,Math.hypot(...n.v)))*1.12, L=s.oil, S=L.map((n,i)=>{ const a=L[Math.max(0,i-1)].p,b=L[Math.min(L.length-1,i+1)].p,x=a[0]-b[0],y=a[1]-b[1],l=Math.hypot(x,y)||1; return [-y/l,x/l,wide(n)]; });
+  const wide=n=>n.r*Math.sqrt(n.sp/Math.max(n.sp,Math.hypot(...n.v)))*1.12+.7/(P.z*H*.5*scale), L=s.oil, S=L.map((n,i)=>{ const a=L[Math.max(0,i-1)].p,b=L[Math.min(L.length-1,i+1)].p,x=a[0]-b[0],y=a[1]-b[1],l=Math.hypot(x,y)||1; return [-y/l,x/l,wide(n)]; });
   const ball=(n,r)=>{ const st=1+Math.min(.5,Math.abs(n.v[1])*.12); for(const [a,b] of [[-1,-1],[1,-1],[-1,1],[1,-1],[1,1],[-1,1]]) put(n.p,a*r,b*r*st,a,b); };
   for(let i=0;i<L.length-1;i++){ const a=L[i],b=L[i+1],A=S[i],B=S[i+1]; if(!a.r) continue; for(const [n,q,g] of [[a,A,-1],[a,A,1],[b,B,-1],[a,A,1],[b,B,1],[b,B,-1]]) put(n.p,q[0]*q[2]*g,q[1]*q[2]*g,q[0]*g,q[1]*g); }
   for(let i=0;i<L.length;i++) if(L[i].r&&(!i||!L[i-1].r)) ball(L[i],S[i][2]*1.35);
@@ -146,7 +146,7 @@ function tick(now){ requestAnimationFrame(tick); const dt=Math.min(.05,(now-last
   for(const o of slots){ if(!o.drag){ o.spin+=o.vel*dt; o.vel*=Math.exp(-1.6*dt); if(Math.abs(o.vel)<.15) o.spin-=Math.atan2(Math.sin(o.spin),Math.cos(o.spin))*Math.min(1,dt*.9); } }
   for(const o of slots) pour(o,dt);
   frame(dt); dirty=false;
-  if(raw<200&&forced===null){ acc+=raw; if(++cnt===45){ const m=acc/cnt; acc=cnt=0; if(m>20.5&&quality>.45){quality*=.82;size();idle=0;} else if(m<17.5&&quality<1&&++idle>8){quality=Math.min(1,quality*1.1);size();idle=-20;} } } }
+  if(raw<200&&forced===null){ acc+=raw; if(++cnt===45){ const m=acc/cnt; acc=cnt=0; if(m>20.5&&quality>.7){quality*=.82;size();idle=0;} else if(m<17.5&&quality<1&&++idle>8){quality=Math.min(1,quality*1.1);size();idle=-20;} } } }
 tipB.onclick=()=>{ const s=slots.find(o=>o.el.dataset.tin==='hero'); if(!s.want&&s.full<.4) s.full=1; tipTo(s,s.want?0:1); };
 for(const o of slots){ let px=0,pt=0,py=0,st=0; const tips=o.el.dataset.tin==='hero'; const el=o.el; el.addEventListener('pointerdown',e=>{o.drag=true;py=e.clientY;st=o.tip;px=e.clientX;pt=e.timeStamp;o.vel=0;el.setPointerCapture(e.pointerId)}); el.addEventListener('pointermove',e=>{ if(!o.drag)return; const dn=(e.clientY-py)/260; if(tips&&e.pointerType!=='touch'&&!calm.matches&&(o.held||Math.abs(dn)>.09)){ if(!o.held){o.held=true;st=o.tip;} o.aim=cl(st+dn,0,1.08); } const d=(e.clientX-px)*.0095,t=Math.max(8,e.timeStamp-pt)/1000; o.spin+=d; dirty=true; if(calm.matches){px=e.clientX;return;} o.vel=mix(o.vel,d/t,.5); px=e.clientX;pt=e.timeStamp; }); const up=()=>{ o.drag=false; if(o.held){ o.held=false; tipTo(o,o.aim>.45?1:0); } }; el.addEventListener('pointerup',up); el.addEventListener('pointercancel',up);
   el.addEventListener('keydown',e=>{ const k={ArrowLeft:-1,ArrowRight:1}[e.key]; if(k){ if(calm.matches){o.spin+=k*.4;dirty=true;} else o.vel+=k*3.5; e.preventDefault(); } }); }
