@@ -5,9 +5,10 @@ const cl=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)), mix=(a,b,t)=>a+(b-a)*t, ss=(a,b
 const Q=new URLSearchParams(location.search), root=document.documentElement;
 const calm=Q.has('calm')?{matches:true}:matchMedia('(prefers-reduced-motion: reduce)');
 const cv=$('#view'); const gl=cv.getContext('webgl2',{antialias:true,alpha:false,powerPreference:'high-performance'});
-if(!gl){ root.classList.add('plain','landed'); } else start();
+if(!gl){ root.classList.add('plain','landed','still'); } else start();
 
 function start(){
+gl.clearColor(.15,.21,.06,1); gl.clear(gl.COLOR_BUFFER_BIT); gl.clearColor(0,0,0,0);
 /* ---------- set up ---------- */
 const prog=(vs,fs)=>{ const p=gl.createProgram();
   for(const [t,s] of [[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]]){ const h=gl.createShader(t); gl.shaderSource(h,s); gl.compileShader(h); if(!gl.getShaderParameter(h,gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(h)); gl.attachShader(p,h); }
@@ -51,22 +52,29 @@ const look=(from,to,up)=>{const f=nrm(sub(to,from)),r=nrm(cross(f,up)),u=cross(r
 const IZMIR=[38.4,27.1], SEA=[-30.6,32.2];
 const key=(ks,t)=>{ let i=0; while(i<ks.length-2&&t>ks[i+1][0]) i++; const a=ks[i],b=ks[i+1],p=ks[Math.max(0,i-1)],n=ks[Math.min(ks.length-1,i+2)],u=cl((t-a[0])/(b[0]-a[0])),h=b[0]-a[0];
   return a.slice(1).map((v,j)=>{ j++; const m0=i? (b[j]-p[j])/(b[0]-p[0])*h:0, m1=i<ks.length-2?(n[j]-a[j])/(n[0]-a[0])*h:0,u2=u*u,u3=u2*u; return (2*u3-3*u2+1)*v+(u3-2*u2+u)*m0+(-2*u3+3*u2)*b[j]+(u3-u2)*m1; }); };
-//          t   lat  lon  ln(dist) tilt
-const FLY=[[0,38.2,31.5,Math.log(.36),44],[.16,37.6,31.5,Math.log(.42),40],[.5,8,28,Math.log(1.75),6],[.78,-24,29.5,Math.log(.85),22],[1,-30.6,32.2,Math.log(.045),4]];
 const NIGHT=[[0,38.6,33,Math.log(.62),24],[.18,38,33,Math.log(.66),22],[.5,6,30,Math.log(2.3),0],[.82,-28.6,27.5,Math.log(.68),24],[1,-29,27,Math.log(.62),26]];
 
 /* ---------- state ---------- */
 let W=0,H=0,tall=false,scale=1,quality=small?.8:1; const cap=small?2:1.5;
 const size=()=>{ W=innerWidth; H=cv.clientHeight||innerHeight; tall=W/H<.8; scale=Math.min(devicePixelRatio||1,cap)*quality; const w=Math.round(W*scale),h=Math.round(H*scale); if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;} dirty=true; };
 addEventListener('resize',size); size();
-const forced=Q.has('f')?+Q.get('f'):null;
-let f=forced??0, playing=false, rush=1, land=0, tm=Q.has('f')?20:0, ready=false;
+const forced=Q.has('f')?+Q.get('f'):null;   // test only: ?f=1 shows the finished opening at once
+let tm=Q.has('f')?20:0, globeAsked=false;
 const hero=$('#hero'), origin=$('#origin'), slots=$$('.tin-slot').map(el=>({el,spin:0,vel:0,drag:false,open:0,tip:0,tv:0,want:0,full:1,oil:[],blobs:[],acc:0,drip:0,wait:0}));
-const setLanded=()=>root.classList.add('landed');
-const play=()=>{ f=0; land=0; rush=1; playing=true; root.classList.remove('landed'); };
-$('#skip').onclick=()=>{ rush=7; };
-$('#again').onclick=()=>{ scrollTo({top:0,behavior:calm.matches?'auto':'smooth'}); play(); };
-if(forced!==null){ ready=true; if(f>=1){land=8;setLanded();} }
+const setLanded=()=>{ root.classList.add('landed'); globeTex(); };
+/* ---------- the opening film: the tin spins, opens and pours, then the pour loops ---------- */
+const intro=$('.intro'), loop=$('.loop'), POUR=4.3; let still=false, atTop=true;
+const toStill=()=>{ if(still) return; still=true; root.classList.add('still'); intro.pause(); loop.pause(); setLanded(); };
+const toLoop=()=>{ if(still) return; intro.pause(); setLanded(); loop.play().then(()=>root.classList.add('looping')).catch(e=>{ if(atTop&&e.name!=='AbortError') toStill(); }); };
+const play=()=>{ if(still) return; root.classList.remove('landed','looping'); loop.pause(); loop.currentTime=0; intro.currentTime=0; intro.play().catch(e=>{ if(atTop&&e.name!=='AbortError') toStill(); }); };
+const shape=()=>{ const k=innerWidth/innerHeight<=.8?'tall':'wide'; if(intro.dataset.k===k) return false; intro.dataset.k=k; intro.poster=`film/first-${k}.jpg`; intro.src=`film/intro-${k}.mp4`; loop.src=`film/loop-${k}.mp4`; return true; };
+intro.addEventListener('timeupdate',()=>{ if(intro.currentTime>POUR) setLanded(); });
+intro.addEventListener('ended',toLoop); intro.addEventListener('error',toStill); loop.addEventListener('error',toStill);
+$('#skip').onclick=toLoop;
+$('#again').onclick=()=>{ scrollTo({top:0,behavior:'smooth'}); play(); };
+const watchTop=on=>{ if(on===atTop||still) return; atTop=on; const v=root.classList.contains('looping')?loop:intro; if(on) v.play().catch(()=>{}); else { v.pause(); setLanded(); } };
+if(calm.matches) toStill(); else { shape(); if(forced!==null||scrollY>80) toLoop(); else { play(); setTimeout(()=>{ if(intro.currentTime<.05&&atTop&&!root.classList.contains('looping')) toStill(); },7000); }
+  addEventListener('resize',()=>{ if(!still&&shape()) toLoop(); }); }
 
 /* ---------- drops you can push around ---------- */
 const NB=small?9:14, B=[...Array(NB)].map((_,i)=>{ const z=((i*37)%NB)/NB; return {x:0,y:(i*.618)%1.2-.1,vx:0,vy:0,r:(small?.017:.022)+Math.pow(z,2.2)*(small?.040:.074),o:((i*.754)%1),z}; });
@@ -123,16 +131,15 @@ function tins(vis){ if(!vis.length) return; gl.enable(gl.DEPTH_TEST); gl.clear(g
 const steps=$$('#open li');
 function frame(dt){
   const y=scrollY, dy=y-lastY; lastY=y; const hr=hero.getBoundingClientRect(), s=cl(-hr.top/(hr.height-H)), under=s>=.98||hr.bottom<=0;
-  root.style.setProperty('--sink',ss(.04,.62,s)); root.classList.toggle('sinking',s>.02); root.dataset.stage=f<.27?'turkey':f<.42?'between':f<.62?'africa':'pour';
+  root.style.setProperty('--sink',ss(.04,.62,s)); root.classList.toggle('sinking',s>.02); watchTop(!under);
   root.classList.toggle('deep',under); drops(dt,dy); const max=root.scrollHeight-H, depth=cl((y-hero.offsetHeight+H)/(max-hero.offsetHeight+H)*1.05);
   gl.viewport(0,0,cv.width,cv.height); gl.disable(gl.BLEND);
-  if(!under&&f<.66) globe(FLY,Math.min(1,f/.60),{night:.94,prog:ss(.12,.53,f),alpha:1,fog:ss(.50,.60,f),sx:0,sy:tall?.08:0});
   const vis=[]; let glow=[0,.5,0];
   for(const o of slots){ const r=o.el.getBoundingClientRect(); if(r.bottom<-80||r.top>H+80) continue; const c=(r.top+r.height/2)/H; o.r=r; o.cap=[0,0,0]; o.pitch=.16+(c-.5)*.30; o.yaw=-.42+(c-.5)*1.5;
     if(o.el.dataset.tin==='open'){ const b=$('#open').getBoundingClientRect(), p=cl(-b.top/(b.height-H)); o.cap=[ss(.06,.30,p),ss(.36,.60,p),ss(.68,.92,p)]; o.pitch=.62; o.yaw=-.35+p*.35; const n=p<.33?0:p<.66?1:2; steps.forEach((l,i)=>l.classList.toggle('on',i===n)); }
     const g=cl(1.25-Math.abs(c-.5)*1.7); if(g>glow[2]) glow=[(r.left+r.width/2-W/2)/H,1-c,g*(tall?.45:1)]; vis.push(o); }
   gl.enable(gl.BLEND); gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
-  if(f>=.66||under) deep(depth,null,glow);
+  deep(depth,null,glow);
   const or=origin.getBoundingClientRect(), oa=ss(H*.75,H*.12,or.top)*ss(H*.30,H*.92,or.bottom);
   if(oa>0){ const p=cl(-or.top/(or.height-H)); globe(NIGHT,p,{night:1,prog:ss(.14,.80,p),alpha:oa,fog:0,sx:tall?0:W/H*.17,sy:tall?.20:0}); origin.dataset.at=p<.46?'a':'b'; }
   tins(vis);
@@ -142,7 +149,6 @@ let last=0,acc=0,cnt=0,idle=0;
 function tick(now){ requestAnimationFrame(tick); const dt=Math.min(.05,(now-last)/1000||.016), raw=now-last; last=now; if(document.hidden) return;
   if(calm.matches){ if(scrollY===lastY&&!dirty) return; dirty=false; frame(0); return; }
   if(forced===null) tm+=dt; else if(Q.has('live')) tm+=dt;
-  if(playing){ if(scrollY>60) rush=Math.max(rush,7); f+=dt/14*rush; if(f>=1){f=1;playing=false;} if(f>.82) setLanded(); } else if(f>=1) land+=dt;
   for(const o of slots){ if(!o.drag){ o.spin+=o.vel*dt; o.vel*=Math.exp(-1.6*dt); if(Math.abs(o.vel)<.15) o.spin-=Math.atan2(Math.sin(o.spin),Math.cos(o.spin))*Math.min(1,dt*.9); } }
   for(const o of slots) pour(o,dt);
   frame(dt); dirty=false;
@@ -150,13 +156,12 @@ function tick(now){ requestAnimationFrame(tick); const dt=Math.min(.05,(now-last
 tipB.onclick=()=>{ const s=slots.find(o=>o.el.dataset.tin==='hero'); if(!s.want&&s.full<.4) s.full=1; tipTo(s,s.want?0:1); };
 for(const o of slots){ let px=0,pt=0,py=0,st=0; const tips=o.el.dataset.tin==='hero'; const el=o.el; el.addEventListener('pointerdown',e=>{o.drag=true;py=e.clientY;st=o.tip;px=e.clientX;pt=e.timeStamp;o.vel=0;el.setPointerCapture(e.pointerId)}); el.addEventListener('pointermove',e=>{ if(!o.drag)return; const dn=(e.clientY-py)/260; if(tips&&e.pointerType!=='touch'&&!calm.matches&&(o.held||Math.abs(dn)>.09)){ if(!o.held){o.held=true;st=o.tip;} o.aim=cl(st+dn,0,1.08); } const d=(e.clientX-px)*.0095,t=Math.max(8,e.timeStamp-pt)/1000; o.spin+=d; dirty=true; if(calm.matches){px=e.clientX;return;} o.vel=mix(o.vel,d/t,.5); px=e.clientX;pt=e.timeStamp; }); const up=()=>{ o.drag=false; if(o.held){ o.held=false; tipTo(o,o.aim>.45?1:0); } }; el.addEventListener('pointerup',up); el.addEventListener('pointercancel',up);
   el.addEventListener('keydown',e=>{ const k={ArrowLeft:-1,ArrowRight:1}[e.key]; if(k){ if(calm.matches){o.spin+=k*.4;dirty=true;} else o.vel+=k*3.5; e.preventDefault(); } }); }
-cv.addEventListener('webglcontextlost',e=>{e.preventDefault();root.classList.add('plain','landed')});
-const go=()=>{ if(ready) return; ready=true; root.classList.add('ready'); if(calm.matches||scrollY>80){ f=1; land=9; setLanded(); } else play(); dirty=true; };
-Promise.all([tex(0,`world${sfx}.jpg`,true),tex(1,`turkey${sfx}.jpg`),tex(2,`south${sfx}.jpg`),tex(3,'clouds.jpg',true)]).then(()=>{ if(forced===null) go(); root.classList.add('ready'); tex(4,`lights${sfx}.jpg`,true); tex(5,`southlights${sfx}.jpg`); });
-setTimeout(()=>{ if(forced===null) go(); },6000);
+cv.addEventListener('webglcontextlost',e=>{e.preventDefault();root.classList.add('plain','landed','still')});
+root.classList.add('ready');
+function globeTex(){ if(globeAsked) return; globeAsked=true; Promise.all([tex(0,`world${sfx}.jpg`,true),tex(1,`turkey${sfx}.jpg`),tex(2,`south${sfx}.jpg`),tex(3,'clouds.jpg',true),tex(4,`lights${sfx}.jpg`,true),tex(5,`southlights${sfx}.jpg`)]); }
 tex(6,(()=>{const c=document.createElement('canvas');c.width=c.height=2;const x=c.getContext('2d');x.fillStyle='#141a28';x.fillRect(0,0,2,2);return c})());
 Promise.race([Promise.all(labelFonts.map(q=>document.fonts.load(q,'mestyS\u0131\u011f'))),new Promise(r=>setTimeout(r,4000))]).catch(()=>{}).then(()=>{ tex(6,drawLabel(small?1:2)); dirty=true; });
-window.mesty={get s(){return {f,quality,w:cv.width,h:cv.height,playing,lane}},frame,set(v){f=v;land=8}};
+window.mesty={get s(){return {quality,still,atTop,t:intro.currentTime,loop:loop.currentTime}},frame};
 requestAnimationFrame(tick);
 }
 /* WhatsApp button: only shows once a number is filled in */

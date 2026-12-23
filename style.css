@@ -23,16 +23,13 @@ h3{letter-spacing:-.022em;line-height:1.1}.stop h3{letter-spacing:-.045em;line-h
 #hero .stick:before{content:"";position:absolute;inset:45% 0 0;background:linear-gradient(transparent,rgba(18,27,8,.62));opacity:calc(1 - var(--sink)*2);transition:opacity .8s}.landed #hero .stick:before{opacity:calc(.45 - var(--sink))}
 .lead{position:absolute;left:var(--pad);bottom:clamp(92px,13vh,140px);width:min(46vw,760px);opacity:0;transform:translateY(26px);transition:opacity .9s,transform 1.1s cubic-bezier(.16,1,.3,1)}
 .lead h1{font-size:clamp(44px,5.5vw,92px)}.lead p{margin-top:20px;font-size:1.25em;line-height:1.4;font-weight:500;letter-spacing:-.008em}
-.lead,.place{text-shadow:0 1px 30px rgba(14,22,6,.55),0 0 3px rgba(14,22,6,.35)}
+.lead{text-shadow:0 1px 30px rgba(14,22,6,.55),0 0 3px rgba(14,22,6,.35)}
 .landed .lead{opacity:calc(1 - var(--sink));transform:translateY(calc(var(--sink)*-70px));}
 .landed.sinking .lead{transition:none}
-.wave{position:absolute;left:var(--pad);bottom:clamp(92px,13vh,130px);opacity:0;visibility:hidden;transform:translateY(20px);transition:opacity .55s,visibility .55s,transform .9s cubic-bezier(.16,1,.3,1);text-shadow:0 1px 26px rgba(14,22,6,.7),0 0 3px rgba(14,22,6,.4)}
 .flag{display:block;width:clamp(84px,8vw,132px);height:auto;border-radius:3px;box-shadow:0 8px 30px rgba(14,22,6,.45)}
-.place{font-size:clamp(52px,8.4vw,140px);margin:.12em 0 .1em}
 .say{font-family:var(--show);font-weight:600;letter-spacing:-.022em;font-size:clamp(23px,2.4vw,38px);line-height:1.2}.why{margin-top:8px;font-size:clamp(16px,1.25vw,20px);font-weight:500;max-width:34em}
 .band{position:absolute;right:0;top:0;width:64px;height:100%;opacity:0;transform:translateX(100%);transition:opacity .5s,transform 1s cubic-bezier(.16,1,.3,1);box-shadow:0 0 40px rgba(14,22,6,.5)}
-[data-stage=turkey].ready:not(.landed) [data-show=turkey],[data-stage=africa]:not(.landed) [data-show=africa],[data-stage=pour]:not(.landed) [data-show=africa]{opacity:calc(1 - var(--sink));visibility:visible;transform:none}
-@media (max-width:700px){.band{width:32px}.wave{right:calc(var(--pad) + 28px)}}
+
 #skip,#again{position:absolute;left:var(--pad);bottom:clamp(24px,4.5vh,44px);font:500 16px/1 var(--read);color:var(--ink);background:rgba(30,42,15,.6);border:0;border-radius:999px;padding:15px 22px;min-height:46px;cursor:pointer;transition:transform .16s ease-out,opacity .4s,background .2s}
 @media(hover:hover) and (pointer:fine){#skip:hover,#again:hover{background:rgba(30,42,15,.9)}}#skip:active,#again:active{transform:scale(.96)}
 #again{visibility:hidden;opacity:0}.landed #skip{visibility:hidden;opacity:0}.landed #again{visibility:visible;opacity:calc(1 - var(--sink)*1.4)}
@@ -66,9 +63,11 @@ h3{letter-spacing:-.022em;line-height:1.1}.stop h3{letter-spacing:-.045em;line-h
 .shots{margin-top:7vh;display:grid;grid-template-columns:1.36fr 1fr;gap:clamp(12px,1.4vw,22px)}
 .shots img{display:block;width:100%;height:100%;object-fit:cover;border-radius:28px;background:#0a0b07;box-shadow:0 24px 60px rgba(14,22,6,.32)}
 
-#origin{height:330vh;height:330svh}
+#origin{height:330vh;height:330svh}#origin .stick{overflow:hidden}.still #again,.still #skip{display:none}
 .stop{position:absolute;left:var(--pad);bottom:16vh;width:min(38vw,520px);opacity:0;visibility:hidden;transform:translateY(22px);transition:opacity .5s,transform .8s cubic-bezier(.16,1,.3,1),visibility 0s .5s;text-shadow:0 0 22px rgba(4,7,12,.9)}
 .stop h3{font-size:clamp(52px,7.4vw,124px)}.stop p{margin-top:20px;font-size:1.1em;max-width:40ch}
+.stop .flag{margin-bottom:20px}.stop .say{margin-top:18px}.stop .why{margin-top:6px;font-size:1em}
+[data-at=a] [data-band=a],[data-at=b] [data-band=b]{opacity:1;transform:none}.plain .band{display:none}
 [data-at=a] [data-stop=a],[data-at=b] [data-stop=b]{opacity:1;visibility:visible;transform:none;transition-delay:0s}
 
 #open{height:300vh;height:300svh}
@@ -98,20 +97,20 @@ footer{background:rgba(30,42,15,.82);position:relative;padding:26px var(--pad) m
 .plain #view{background:linear-gradient(#46601f,#26350f 60%)}.plain .tin-slot{display:none}
 #last .tin-slot,#tin .tin-slot{outline-offset:-6px}
 .plain #hero,.plain #origin,.plain #open{height:auto}.plain #hero .stick{position:relative}.plain #origin .stick{position:static;height:auto;padding:12vh var(--pad)}.plain .stop{position:static;opacity:1;visibility:visible;transform:none;margin-bottom:8vh;width:auto}.plain #open .stick{position:static;display:block;height:auto;padding:8vh var(--pad)}.plain #open .words{position:static;padding:0;background:none}.plain .hint{display:none}
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition-property:opacity,visibility!important;transition-duration:.25s!important}.lead,.wave,.stop,.band{transform:none!important}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition-property:opacity,visibility!important;transition-duration:.25s!important}.lead,.stop,.band{transform:none!important}}
 .by{flex:1 0 100%;display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;padding-bottom:18px;margin-bottom:10px;border-bottom:1px solid var(--line);color:var(--ink)}
 .by a{display:inline-flex;align-items:center;min-height:48px;border-radius:12px;transition:transform .16s var(--out)}@media(hover:hover) and (pointer:fine){.by a:hover{transform:translateY(-2px)}}.by a:active{transform:scale(.97)}.by a:focus-visible{outline:3px solid var(--oil);outline-offset:3px}
 .by img{display:block;width:174px;height:auto;padding:11px 16px;box-sizing:content-box;background:#fff;border-radius:12px}
 #wa{padding:0 22px;background:var(--leaf);color:#26350f;font-weight:600;text-decoration:none}#wa[hidden]{display:none}
 @media (prefers-reduced-motion:reduce){.by a{transition:none}}
 /* the real tin, made in Blender, that the flight lands on */
-.film{position:absolute;inset:0;opacity:0;transition:opacity 1s}[data-stage=pour] .film,.landed .film{opacity:1}.film{-webkit-mask:linear-gradient(#000 88%,transparent);mask:linear-gradient(#000 88%,transparent)}
+.film{position:absolute;inset:0;-webkit-mask:linear-gradient(#000 88%,transparent);mask:linear-gradient(#000 88%,transparent)}picture.film{opacity:0}.still picture.film,.plain picture.film{opacity:1}.still .reel,.plain .reel{display:none}.loop{opacity:0;transition:opacity .4s}.looping .loop{opacity:1}
 .film img,.film video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:70% 50%}
-[data-stage=pour] #hero .stick:before,.landed #hero .stick:before{opacity:0}
-[data-stage=pour] .band{display:none}
-@media (min-aspect-ratio:4/5){.lead{bottom:auto;top:50%;width:min(37vw,640px);translate:0 -50%}.lead h1{font-size:clamp(44px,6vw,100px)}.wave[data-show=africa]{bottom:auto;top:50%;translate:0 -50%;width:38vw}.wave[data-show=africa] .place{font-size:clamp(48px,7vw,116px)}}
+.landed #hero .stick:before{opacity:0}
+@media (min-aspect-ratio:4/5){.lead{bottom:auto;top:50%;width:min(37vw,640px);translate:0 -50%}.lead h1{font-size:clamp(44px,6vw,100px)}}
 @media (max-aspect-ratio:4/5){.film img,.film video{object-position:50% 50%}.film:after{content:"";position:absolute;inset:52% 0 0;background:linear-gradient(transparent,rgba(38,53,15,.94) 42%)}}
-[data-stage=africa] #hero .stick:before{background:linear-gradient(transparent,rgba(18,27,8,.82) 60%)}
-@media (min-aspect-ratio:4/5){[data-stage=africa] #hero .stick:before{inset:0;background:linear-gradient(90deg,rgba(18,27,8,.78),transparent 62%)}}
+@media (max-width:700px){.band{width:28px}.stop{right:calc(var(--pad) + 26px)}}
+/* the shade under the words waits for the words */
+.reel:after{opacity:0;transition:opacity .9s}.landed .reel:after{opacity:1}#hero .stick:before{opacity:0}
 @media(prefers-reduced-transparency:reduce){.top nav,#skip,#again,#good li{background:#26350f;backdrop-filter:none;-webkit-backdrop-filter:none}}
 @media(prefers-contrast:more){.top nav,#skip,#again{background:#141d07;outline:1px solid #fff}#open li{opacity:1}}
