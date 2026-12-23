@@ -1,5 +1,5 @@
-import { drawLabel, labelFonts } from './label.js';
-import {FULL_VS,GLOBE_FS,DEEP_FS,TIN_VS,TIN_FS,OIL_VS,OIL_FS} from './shaders.js?v=5';
+import { drawLabel, labelFonts } from './label.js?v=6';
+import {FULL_VS,GLOBE_FS,DEEP_FS,TIN_VS,TIN_FS,OIL_VS,OIL_FS} from './shaders.js?v=6';
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const cl=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)), mix=(a,b,t)=>a+(b-a)*t, ss=(a,b,v)=>{v=cl((v-a)/(b-a));return v*v*(3-2*v)};
 const Q=new URLSearchParams(location.search), root=document.documentElement;
@@ -27,17 +27,17 @@ let dirty=true;
 /* ---------- the tin: shape ---------- */
 const V=[],I=[]; let vc=0; const push=(p,n,u,pt)=>{ V.push(...p,...n,...u,pt); return vc++; };
 const grid=(rows,cols)=>{ const b=vc-rows*cols; for(let i=0;i<rows-1;i++) for(let j=0;j<cols-1;j++){ const a=b+i*cols+j; I.push(a,a+1,a+cols,a+1,a+cols+1,a+cols); } };
-{ const W=.25,Dp=.15,r=.075,pts=[]; const corners=[[-W+r,-Dp+r,270,180],[-W+r,Dp-r,180,90],[W-r,Dp-r,90,0],[W-r,-Dp+r,0,-90]]; pts.push([0,-Dp,0,-1]);
+{ const W=.353,Dp=.155,r=.11,pts=[]; const corners=[[-W+r,-Dp+r,270,180],[-W+r,Dp-r,180,90],[W-r,Dp-r,90,0],[W-r,-Dp+r,0,-90]]; pts.push([0,-Dp,0,-1]);
   for(const [x,z,a,b] of corners) for(let i=0;i<=12;i++){ const t=(a+(b-a)*i/12)*Math.PI/180; pts.push([x+r*Math.cos(t),z+r*Math.sin(t),Math.cos(t),Math.sin(t)]); } pts.push([0,-Dp,0,-1]);
   let s=0; const len=[0]; for(let i=1;i<pts.length;i++){ s+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]); len.push(s); } const n=pts.length;
   for(const [y,v] of [[-.475,1],[.475,0]]) pts.forEach((p,i)=>push([p[0],y,p[1]],[p[2],0,p[3]],[len[i]/s,v],0)); grid(2,n);
-  for(const y of [-.482,.482]){ const m=11; for(let k=0;k<m;k++){ const a=k/(m-1)*Math.PI*2,c=Math.cos(a),q=Math.sin(a); pts.forEach(p=>push([p[0]+p[2]*(c*.0105-.001),y+q*.0155,p[1]+p[3]*(c*.0105-.001)],[p[2]*c,q,p[3]*c],[0,0],1)); } grid(m,n); }
-  for(const [y,up] of [[.474,1],[-.474,-1]]){ for(const k of [0,.5,.93,1]) pts.forEach(p=>push([p[0]*k,y+(k===1?up*.012:0),p[1]*k],[0,up,0],[0,0],1)); grid(4,n); }
-  const lathe=(pr,part,cx=.125,cz=0)=>{ const m=40; for(const q of pr) for(let j=0;j<=m;j++){ const a=j/m*Math.PI*2; push([cx+q[0]*Math.cos(a),q[1],cz+q[0]*Math.sin(a)],[q[2]*Math.cos(a),q[3],q[2]*Math.sin(a)],[0,0],part); } grid(pr.length,m+1); };
-  lathe([[.078,.474,1,0],[.078,.486,1,0],[.076,.490,.7,.7],[.074,.491,0,1],[.058,.491,0,1],[.056,.489,-.7,.7],[.056,.470,-1,0]],2);
+  for(const y of [-.482,.482]){ const m=17,sq=c=>Math.sign(c)*Math.abs(c)**.7; for(let k=0;k<m;k++){ const a=k/(m-1)*Math.PI*2,c=Math.cos(a),q=Math.sin(a); pts.forEach(p=>push([p[0]+p[2]*(sq(c)*.0105-.001),y+sq(q)*.0185,p[1]+p[3]*(sq(c)*.0105-.001)],[p[2]*c,q,p[3]*c],[0,0],1)); } grid(m,n); }
+  for(const [y,up] of [[.474,1],[-.474,-1]]){ for(const [o,dy,ny] of [[.011,.010,0],[.012,-.005,.1],[.016,-.008,1],[.03,-.007,1],[9,-.007,1]]) pts.forEach(p=>push(o>1?[0,y+up*dy,0]:[p[0]-p[2]*o,y+up*dy,p[1]-p[3]*o],ny<.5?[-p[2],up*ny,-p[3]]:[0,up,0],[0,0],1.2)); grid(5,n); }
+  const lathe=(pr,part,cx=.19,cz=0)=>{ const m=40; for(const q of pr) for(let j=0;j<=m;j++){ const a=j/m*Math.PI*2; push([cx+q[0]*Math.cos(a),q[1],cz+q[0]*Math.sin(a)],[q[2]*Math.cos(a),q[3],q[2]*Math.sin(a)],[0,0],part); } grid(pr.length,m+1); };
+  lathe([[.086,.464,1,0],[.087,.480,1,0],[.084,.487,.7,.7],[.080,.489,0,1],[.058,.489,0,1],[.056,.487,-.7,.7],[.056,.468,-1,0]],2);
   lathe([[.050,.38,1,0],[.050,.40,1,0],[.044,.43,1,.2],[.040,.483,1,0],[.044,.487,1,0],[.044,.493,1,0],[.040,.496,0,1],[.0,.496,0,1]],3);
-  lathe([[.053,.478,1,0],[.054,.500,1,0],[.052,.505,.7,.7],[.049,.506,0,1],[.036,.506,0,1],[.034,.502,0,1],[0,.502,0,1]],4);
-  { const m=48,k=10; for(let i=0;i<=m;i++){ const a=i/m*Math.PI*2; for(let j=0;j<=k;j++){ const b=j/k*Math.PI*2,rr=.030+.0052*Math.cos(b); push([.125+rr*Math.cos(a),.5085+.0045*Math.sin(b),rr*Math.sin(a)],[Math.cos(b)*Math.cos(a),Math.sin(b),Math.cos(b)*Math.sin(a)],[0,0],5); } } grid(m+1,k+1); }
+  lathe([[.071,.486,1,0],[.073,.501,1,0],[.070,.507,.7,.7],[.066,.508,0,1],[.052,.508,0,1],[.049,.503,-.6,.8],[.038,.503,0,1],...[.034,.027,.020,.013].flatMap(q=>[[q,.503,.6,.8],[q-.0022,.5055,0,1],[q-.0044,.503,-.6,.8]]),[0,.503,0,1]],4);
+  { const m=48,k=10; for(let i=0;i<=m;i++){ const a=i/m*Math.PI*2; for(let j=0;j<=k;j++){ const b=j/k*Math.PI*2,rr=.0435+.0050*Math.cos(b); push([.19+rr*Math.cos(a),.5085+.0045*Math.sin(b),rr*Math.sin(a)],[Math.cos(b)*Math.cos(a),Math.sin(b),Math.cos(b)*Math.sin(a)],[0,0],5); } } grid(m+1,k+1); }
 }
 const tinV=gl.createVertexArray(); gl.bindVertexArray(tinV); gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(V),gl.STATIC_DRAW); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint32Array(I),gl.STATIC_DRAW);
 [[0,3,0],[1,3,12],[2,2,24],[3,1,32]].forEach(([l,s,o])=>{ gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l,s,gl.FLOAT,false,36,o); });
@@ -102,7 +102,7 @@ function pour(s,dt){ if(s.el.dataset.tin!=='hero'||!dt) return;
   s.full=flow>0?Math.max(0,s.full-dt*flow/9):s.tip<.2?Math.min(1,s.full+dt*.7):s.full;
   if(s.full<=0&&s.want){ s.want=0; label(s); }
   for(const l of [s.oil,s.blobs]){ for(const n of l){ n.v[1]-=4.6*dt; for(let i=0;i<3;i++) n.p[i]+=n.v[i]*dt; } while(l.length&&l[0].p[1]<-3.4) l.shift(); }
-  if(!s.r) return; const M=pose(s).M, at=turn(M,[.125,.597,0]), d=turn(M,[0,1,0]), sp=.22+.26*flow, wob=1+.10*Math.sin(tm*9)*(1-flow*.5);
+  if(!s.r) return; const M=pose(s).M, at=turn(M,[.19,.597,0]), d=turn(M,[0,1,0]), sp=.22+.26*flow, wob=1+.10*Math.sin(tm*9)*(1-flow*.5);
   const node=r=>({p:[...at],v:[d[0]*sp,d[1]*sp-.05,d[2]*sp],r,sp});
   if(flow>.10){ s.acc+=dt; if(s.acc>=1/75){ s.acc=0; s.oil.push(node(.0305*Math.sqrt(flow)*wob)); if(s.oil.length>170) s.oil.shift(); } s.last=true; }
   else { if(s.last){ s.oil.push(node(0)); s.last=false; s.drip=6; s.wait=.12; } if(s.drip>0&&s.tip>.3&&(s.wait-=dt)<0){ s.drip--; s.wait=.16+.10*(6-s.drip); s.blobs.push(node(.017-.0012*(6-s.drip))); } } }

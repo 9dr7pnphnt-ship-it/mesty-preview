@@ -138,10 +138,10 @@ export const TIN_VS = `#version 300 es
 in vec3 p; in vec3 n; in vec2 uv; in float part;
 uniform mat3 Rm; uniform vec4 place; uniform float asp; uniform vec3 cap; // place: ndc x,y, height in ndc, unused
 out vec3 vn,vp; out vec2 vuv; flat out float vpart;
-void main(){ vec3 q=p, m=n; vec2 cc=vec2(.125,0.);
+void main(){ vec3 q=p, m=n; vec2 cc=vec2(.19,0.);
   if(part>2.5){ q.y+=cap.y*.105; }
   if(part>3.5){ q.y+=cap.z*.17; q.x+=cap.z*.10; float a=-cap.z*.7; vec2 o=vec2(cc.x+cap.z*.10,.54+cap.y*.105+cap.z*.17); vec2 v=q.xy-o; float c=cos(a),s=sin(a); q.xy=o+vec2(c*v.x-s*v.y,s*v.x+c*v.y); m.xy=vec2(c*m.x-s*m.y,s*m.x+c*m.y); }
-  if(part>4.5){ vec2 o=vec2(cc.x-.034,.545); float a=cap.x*1.15; vec2 v=p.xy-o; float c=cos(a),s=sin(a); vec2 w=o+vec2(c*v.x-s*v.y,s*v.x+c*v.y); q.xy+=w-p.xy; }
+  if(part>4.5){ vec2 o=vec2(cc.x-.048,.545); float a=cap.x*1.15; vec2 v=p.xy-o; float c=cos(a),s=sin(a); vec2 w=o+vec2(c*v.x-s*v.y,s*v.x+c*v.y); q.xy+=w-p.xy; }
   if(part>3.5) q=mix(q,vec3(cc.x+.12,.95,0.),place.w); // the cap goes away while pouring
   q=Rm*q; vn=Rm*m; vp=q; vuv=uv; vpart=part; float D=4.2, w=1.-q.z/D;
   gl_Position=vec4(q.x*place.z/asp+place.x*w,q.y*place.z+place.y*w,-q.z*.2*w,w); }`;
@@ -155,11 +155,12 @@ vec3 env(vec3 d,float s){ vec3 c=mix(vec3(.018,.022,.030),vec3(.10,.115,.14),smo
   c+=vec3(1.,.58,.10)*smoothstep(-.35+s,-1.,d.y)*.75; return c; }
 void main(){ vec3 n=normalize(vn), v=normalize(vec3(0.,0.,4.2)-vp); if(dot(n,v)<0.) n=-n; vec3 r=reflect(-v,n);
   float F=pow(1.-max(dot(n,v),0.),5.); vec3 c;
-  if(vpart<.5){ vec3 a=pow(texture(label,vuv).rgb,vec3(2.2)); a*=mix(.62,1.,smoothstep(.02,.3,a.g));
+  if(vpart<.5){ vec3 a=pow(texture(label,vuv).rgb,vec3(2.2)); 
     float d=max(dot(n,normalize(vec3(-.5,.45,.8))),0.)*.95+max(dot(n,normalize(vec3(.95,.1,.35))),0.)*.45+.22;
     c=a*d*1.55+env(r,.20)*(.016+.40*F); }
-  else if(vpart<1.5){ c=env(r,.08)*vec3(.95,.76,.36)*.95+vec3(.05,.036,.012); }
-  else { vec3 a=vec3(.012,.115,.060); float d=max(dot(n,normalize(vec3(-.4,.8,.6))),0.)*1.1+.28; c=a*d*1.5+env(r,.12)*(.055+.5*F); if(vpart>2.5&&vpart<3.5) c*=.9; }
+  else if(vpart<1.1){ c=env(r,.10)*vec3(.88,.89,.91)*.95+vec3(.055,.056,.06); }
+  else if(vpart<1.5){ c=env(r,.32)*vec3(.80,.78,.68)*.8+vec3(.085,.083,.070); }
+  else { vec3 a=vec3(.017,.062,.038); float d=max(dot(n,normalize(vec3(-.4,.8,.6))),0.)*1.1+.28; c=a*d*1.5+env(r,.12)*(.055+.5*F); if(vpart>2.5&&vpart<3.5) c*=.9; }
   c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14); o=vec4(pow(clamp(c,0.,1.),vec3(1./2.2))*alpha,alpha); }`;
 
 /* ---------- oil leaving the tin ---------- */
