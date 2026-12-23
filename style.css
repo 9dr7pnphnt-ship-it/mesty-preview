@@ -110,6 +110,7 @@ footer{background:rgba(30,42,15,.82);position:relative;padding:26px var(--pad) m
 @media (min-aspect-ratio:4/5){.lead{bottom:auto;top:50%;width:min(37vw,640px);translate:0 -50%}.lead h1{font-size:clamp(44px,6vw,100px)}}
 @media (max-aspect-ratio:4/5){.film img,.film video{object-position:50% 50%}.film:after{content:"";position:absolute;inset:52% 0 0;background:linear-gradient(transparent,rgba(38,53,15,.94) 42%)}}
 @media (max-width:700px){.band{width:28px}.stop{right:calc(var(--pad) + 26px)}}
+@media (min-aspect-ratio:4/5) and (max-aspect-ratio:3/2){.lead{width:30vw}}
 /* the shade under the words waits for the words */
 .reel:after{opacity:0;transition:opacity .9s}.landed .reel:after{opacity:1}#hero .stick:before{opacity:0}
 @media(prefers-reduced-transparency:reduce){.top nav,#skip,#again,#good li{background:#26350f;backdrop-filter:none;-webkit-backdrop-filter:none}}
